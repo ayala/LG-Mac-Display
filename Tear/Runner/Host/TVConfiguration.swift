@@ -1,0 +1,1 @@
+../../../Sources/LGMacDisplay/Models/TVConfiguration.swift

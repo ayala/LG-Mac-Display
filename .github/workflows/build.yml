@@ -1,0 +1,22 @@
+name: Fork checks
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS 26 test runner
+        type: choice
+        options:
+          - macos-26
+          - macos-26-intel
+        default: macos-26
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'ayala/LG-Mac-Display'
+    runs-on: ${{ inputs.runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test --force-resolved-versions

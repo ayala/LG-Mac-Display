@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE="${1:-run}"
+PRODUCT_NAME="LGMacDisplay"
+UX_PROCESS_NAME="LGMacDisplayUXTesting"
+BUNDLE_ID="com.ayala.lgmacdisplay.ux-testing"
+MIN_SYSTEM_VERSION="15.0"
+WINDOW_TITLE="LG Mac Display UX Validation"
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DIST_DIR="$ROOT_DIR/dist/UXTesting"
+APP_BUNDLE="$DIST_DIR/$UX_PROCESS_NAME.app"
+APP_CONTENTS="$APP_BUNDLE/Contents"
+APP_MACOS="$APP_CONTENTS/MacOS"
+APP_RESOURCES="$APP_CONTENTS/Resources"
+APP_BINARY="$APP_MACOS/$UX_PROCESS_NAME"
+INFO_PLIST="$APP_CONTENTS/Info.plist"
+SCREENSHOT_PATH="$ROOT_DIR/screenshots/ux-testing-window.png"
+
+usage() {
+    echo "usage: $0 [run|--debug|--logs|--telemetry|--verify|--screenshot|--snapshots|--chrome]" >&2
+    exit 2
+}
+
+build_bundle() {
+    pkill -x "$UX_PROCESS_NAME" >/dev/null 2>&1 || true
+
+    source "$ROOT_DIR/scripts/macos-sdk.sh"
+    local build_args=("${sdk_args[@]}" --disable-default-traits --force-resolved-versions)
+    swift build "${build_args[@]}" --product "$PRODUCT_NAME" -Xswiftc -D -Xswiftc UX_TESTING_APP
+    BUILD_BINARY="$(swift build "${build_args[@]}" --show-bin-path)/$PRODUCT_NAME"
+
+    verify_macos_sdk "$BUILD_BINARY"
+    rm -rf "$APP_BUNDLE"
+    mkdir -p "$APP_MACOS" "$APP_RESOURCES"
+    cp "$BUILD_BINARY" "$APP_BINARY"
+    chmod +x "$APP_BINARY"
+
+    if [[ -f "$ROOT_DIR/Sources/LGMacDisplay/Resources/AppIcon.icns" ]]; then
+        cp "$ROOT_DIR/Sources/LGMacDisplay/Resources/AppIcon.icns" "$APP_RESOURCES/"
+    fi
+
+    cp "$ROOT_DIR/Sources/LGMacDisplay/Resources/LGOLED.png" "$APP_RESOURCES/"
+    cp "$ROOT_DIR/Sources/LGMacDisplay/Resources/lgmac-logo.png" "$APP_RESOURCES/"
+
+    cat >"$INFO_PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>$UX_PROCESS_NAME</string>
+  <key>CFBundleIdentifier</key>
+  <string>$BUNDLE_ID</string>
+  <key>CFBundleName</key>
+  <string>LG Mac Display UX Testing</string>
+  <key>CFBundleShortVersionString</key>
+  <string>$(plutil -extract CFBundleShortVersionString raw "$ROOT_DIR/Sources/LGMacDisplay/Info.plist")</string>
+  <key>CFBundleVersion</key>
+  <string>$(plutil -extract CFBundleVersion raw "$ROOT_DIR/Sources/LGMacDisplay/Info.plist")</string>
+  <key>CFBundleDisplayName</key>
+  <string>LG Mac Display UX Testing</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>$MIN_SYSTEM_VERSION</string>
+  <key>NSPrincipalClass</key>
+  <string>NSApplication</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>LG Mac Display needs local network access to communicate with your LG TV.</string>
+  <key>NSAccessibilityUsageDescription</key>
+  <string>LG Mac Display needs Accessibility permission to capture volume keys for TV control.</string>
+</dict>
+</plist>
+PLIST
+
+    codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null
+}
+
+open_app() {
+    /usr/bin/open -n "$APP_BUNDLE"
+}
+
+stop_app() {
+    pkill -x "$UX_PROCESS_NAME" >/dev/null 2>&1 || true
+}
+
+window_bounds() {
+    /usr/bin/osascript <<APPLESCRIPT 2>/dev/null || true
+tell application "System Events"
+  if not (exists process "$UX_PROCESS_NAME") then return ""
+  tell process "$UX_PROCESS_NAME"
+    set frontmost to true
+    repeat 40 times
+      if exists window "$WINDOW_TITLE" then exit repeat
+      if exists window 1 then exit repeat
+      delay 0.1
+    end repeat
+    if exists window "$WINDOW_TITLE" then
+      set targetWindow to window "$WINDOW_TITLE"
+    else if exists window 1 then
+      set targetWindow to window 1
+    else
+      return ""
+    end if
+    set windowPosition to position of targetWindow
+    set windowSize to size of targetWindow
+    return (item 1 of windowPosition as text) & "," & (item 2 of windowPosition as text) & "," & (item 1 of windowSize as text) & "," & (item 2 of windowSize as text)
+  end tell
+end tell
+APPLESCRIPT
+}
+
+window_id() {
+    /usr/bin/osascript <<APPLESCRIPT 2>/dev/null || true
+tell application "System Events"
+  if not (exists process "$UX_PROCESS_NAME") then return ""
+  tell process "$UX_PROCESS_NAME"
+    set frontmost to true
+    repeat 20 times
+      if exists window "$WINDOW_TITLE" then exit repeat
+      if exists window 1 then exit repeat
+      delay 0.1
+    end repeat
+    if exists window "$WINDOW_TITLE" then
+      return id of window "$WINDOW_TITLE"
+    else if exists window 1 then
+      return id of window 1
+    else
+      return ""
+    end if
+  end tell
+end tell
+APPLESCRIPT
+}
+
+wait_for_window() {
+    local bounds
+
+    for _ in {1..40}; do
+        bounds="$(window_bounds)"
+        if [[ -n "$bounds" ]]; then
+            return 0
+        fi
+        sleep 0.25
+    done
+
+    return 1
+}
+
+capture_screenshot() {
+    local bounds capture_window_id
+
+    mkdir -p "$(dirname "$SCREENSHOT_PATH")"
+
+    capture_window_id="$(window_id)"
+    if [[ "$capture_window_id" =~ ^[0-9]+$ ]]; then
+        /usr/sbin/screencapture -x -l "$capture_window_id" "$SCREENSHOT_PATH"
+    else
+        bounds="$(window_bounds)"
+        if [[ -z "$bounds" ]]; then
+            echo "unable to locate $WINDOW_TITLE window for screenshot" >&2
+            exit 1
+        fi
+        /usr/sbin/screencapture -x -R "$bounds" "$SCREENSHOT_PATH"
+    fi
+    echo "$SCREENSHOT_PATH"
+}
+
+build_bundle
+
+case "$MODE" in
+    run)
+        open_app
+        ;;
+    --debug|debug)
+        lldb -- "$APP_BINARY"
+        ;;
+    --logs|logs)
+        open_app
+        wait_for_window
+        /usr/bin/log stream --info --style compact --predicate "process == \"$UX_PROCESS_NAME\""
+        ;;
+    --telemetry|telemetry)
+        open_app
+        wait_for_window
+        /usr/bin/log stream --info --style compact --predicate "subsystem == \"com.lgmacdisplay\""
+        ;;
+    --verify|verify)
+        open_app
+        wait_for_window
+        stop_app
+        ;;
+    --chrome|chrome)
+        LGTV_UX_CHROME_DIR="$ROOT_DIR/screenshots/chrome" "$APP_BINARY"
+        echo "$ROOT_DIR/screenshots/chrome"
+        ;;
+    --snapshots|snapshots)
+        # Renders the menu and every Settings pane to PNGs from inside the app. Unlike
+        # --screenshot this needs no Screen Recording or Accessibility permission.
+        SNAPSHOT_DIR="$ROOT_DIR/screenshots/snapshots"
+        rm -rf "$SNAPSHOT_DIR"
+        LGTV_UX_SNAPSHOT_DIR="$SNAPSHOT_DIR" "$APP_BINARY"
+        echo "$SNAPSHOT_DIR"
+        ;;
+    --screenshot|screenshot)
+        open_app
+        wait_for_window
+        capture_screenshot
+        stop_app
+        ;;
+    *)
+        usage
+        ;;
+esac

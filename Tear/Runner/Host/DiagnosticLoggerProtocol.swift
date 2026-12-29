@@ -1,0 +1,1 @@
+../../../Sources/LGMacDisplay/Protocols/DiagnosticLoggerProtocol.swift
