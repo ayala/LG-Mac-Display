@@ -739,7 +739,7 @@ public final class TVController: TVControllerProtocol {
                     self?.applyWebOSConnectionState(state)
                 }
             }
-        } catch let error as LGTVError where error == .pairingRejected || error == .pairingTimeout {
+        } catch let error as LGTVError where error.requiresUserReconnect {
             pairingRequiresUser = true
             syncConnectionStateFromWebOSClient()
             logDiagnostic(level: "error", category: "TVController", message: "Pairing failed - automatic connects paused until the user reconnects", metadata: ["error": error.localizedDescription])

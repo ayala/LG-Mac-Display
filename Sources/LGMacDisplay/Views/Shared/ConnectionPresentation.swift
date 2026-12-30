@@ -54,7 +54,7 @@ struct ConnectionPresentation: Equatable {
             return ConnectionPresentation(title: tvName, detail: "Accept the prompt on your TV", symbolName: "hand.tap.fill", tone: .busy, showsProgress: true)
         case .disconnected:
             if pairingRequiresUser {
-                return ConnectionPresentation(title: tvName, detail: "Pairing needed. Choose Connect, then accept the prompt on the TV.", symbolName: "exclamationmark.triangle.fill", tone: .problem, showsProgress: false)
+                return ConnectionPresentation(title: tvName, detail: "Pairing needed. Choose Connect to retry.", symbolName: "exclamationmark.triangle.fill", tone: .problem, showsProgress: false)
             }
             return ConnectionPresentation(title: tvName, detail: "Not connected", symbolName: "moon.zzz.fill", tone: .idle, showsProgress: false)
         case .error(let error):

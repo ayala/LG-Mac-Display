@@ -5,6 +5,16 @@ on a specific LG C2 from checks that still need hardware. Record your model, fir
 results when confirming a behavior. For troubleshooting, turn on “Record a diagnostic log”
 and “Include routine events” in Advanced. Review the exported log before sharing it.
 
+## Keychain access after an update
+
+- On a Mac already paired with a TV, update from 1.0.1 to 1.0.2 using General. If macOS
+  asks for approval, note the item name and whether the request occurs before or after
+  launch. Check that normal reconnects and a later launch reuse the pairing. Check the
+  same behavior on a later build signed with the same identity. Record only prompt
+  timing and labels, never the credential, account or password.
+- On configured systems, check Hue and optional SSH access independently. Credentials
+  are renamed on demand. An untouched credential can still show the old name.
+
 ## Signed updates
 
 - Test the next signed release with automatic checks enabled, both with and

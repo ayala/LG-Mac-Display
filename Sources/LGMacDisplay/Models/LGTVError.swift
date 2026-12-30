@@ -21,6 +21,14 @@ public enum LGTVError: Error, Equatable, Sendable {
     /// An automatic action was refused by the action governor to prevent a loop.
     case actionSuppressed(String)
     
+    /// Retrying another endpoint or reconnecting automatically would repeat the prompt.
+    var requiresUserReconnect: Bool {
+        switch self {
+        case .pairingRejected, .pairingTimeout, .keychainError: true
+        default: false
+        }
+    }
+
     // MARK: - Equatable
     
     public static func == (lhs: LGTVError, rhs: LGTVError) -> Bool {

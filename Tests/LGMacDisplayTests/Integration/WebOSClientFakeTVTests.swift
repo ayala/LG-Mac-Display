@@ -39,6 +39,36 @@ struct WebOSClientFakeTVTests {
         }
     }
 
+    @Test("only a changed registration key is saved", arguments: ["fake-client-key", "previous-key"])
+    func registrationWrites(_ stored: String) async throws {
+        let tv = FakeTV()
+        try await tv.start()
+        defer { tv.stop() }
+        let keys = MockKeychainManager()
+        keys.setStoredClientKey(stored, for: config.ipAddress)
+        let client = makeClient(tv, keychain: keys)
+        defer { client.disconnect() }
+        try await client.connect(to: config) { _ in }
+        #expect(keys.saveClientKeyCallCount() == (stored == "fake-client-key" ? 0 : 1))
+        #expect(try keys.loadClientKey(for: config.ipAddress) == "fake-client-key")
+    }
+
+    @Test("a denied Keychain read neither starts a new pairing nor tries another endpoint")
+    func deniedRead() async throws {
+        let tv = FakeTV()
+        try await tv.start()
+        defer { tv.stop() }
+        let keys = MockKeychainManager()
+        keys.shouldThrowOnLoadClientKey = true
+        let client = makeClient(tv, keychain: keys, endpointCount: 2)
+        await #expect(throws: LGTVError.keychainError(KeychainError.retrieveFailed(-128))) {
+            try await client.connect(to: config) { _ in }
+        }
+        #expect(keys.loadClientKeyCalls.count == 1)
+        #expect(keys.saveClientKeyCalls.isEmpty)
+        #expect(tv.registerCount == 0)
+    }
+
     @Test("registers, stores the client key and learns the TV's state")
     func registersAndBootstraps() async throws {
         let tv = FakeTV()

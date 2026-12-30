@@ -112,6 +112,8 @@ final class WebOSClient: WebOSClientProtocol {
     private var logCallback: ((String, String, [String: String]) -> Void)?
 
     private var handshakeCompleted = false
+    // Held only for the registration exchange, so an echoed key needs no Keychain write.
+    private var registrationKey: String?
     private var messageCounter = 1
     private var pendingRequests: [String: PendingRequest] = [:]
     private var handshakeContinuation: CheckedContinuation<Void, Error>?
@@ -231,7 +233,7 @@ final class WebOSClient: WebOSClientProtocol {
                 }
 
                 // Trying the next endpoint after a pairing failure would put a second prompt on the TV.
-                if let lgError = error as? LGTVError, lgError == .pairingRejected || lgError == .pairingTimeout {
+                if let lgError = error as? LGTVError, lgError.requiresUserReconnect {
                     publishConnectionState(.disconnected)
                     throw lgError
                 }
@@ -291,6 +293,7 @@ final class WebOSClient: WebOSClientProtocol {
         webSocketTask?.cancel()
         webSocketTask = nil
         handshakeCompleted = false
+        registrationKey = nil
         failHandshake(reason)
 
         let requestsToFail = pendingRequests
@@ -539,7 +542,7 @@ final class WebOSClient: WebOSClientProtocol {
 
         var existingClientKey: String?
         if let ipAddress = configuration?.ipAddress {
-            existingClientKey = try? keychainManager.loadClientKey(for: ipAddress)
+            existingClientKey = try keychainManager.loadClientKey(for: ipAddress)
         }
 
         var payload: [String: Any] = [
@@ -585,6 +588,7 @@ final class WebOSClient: WebOSClientProtocol {
             ]
         ]
 
+        registrationKey = existingClientKey
         if let clientKey = existingClientKey {
             payload["client-key"] = clientKey
         }
@@ -675,6 +679,7 @@ final class WebOSClient: WebOSClientProtocol {
         handshakeTimeoutTask?.cancel()
         handshakeTimeoutTask = nil
         handshakeCompleted = true
+        defer { registrationKey = nil }
         capabilities = TVCapabilities()
         capabilities.usesSSL = usesSSL
         publishConnectionState(.connected, attemptID: attemptID)
@@ -685,7 +690,7 @@ final class WebOSClient: WebOSClientProtocol {
         }
 
         if let payload = messageDict["payload"] as? [String: Any],
-           let clientKey = payload["client-key"] as? String,
+           let clientKey = payload["client-key"] as? String, clientKey != registrationKey,
            let ipAddress = configuration?.ipAddress {
             do {
                 try keychainManager.saveClientKey(clientKey, for: ipAddress)

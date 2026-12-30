@@ -434,10 +434,11 @@ struct TVControllerAutomationGuardTests {
         #expect(harness.controller.connectionState.isConnected)
     }
 
-    @Test("a refused pairing stops automatic connects until the user connects")
-    func pairingRefusalStopsRetries() async throws {
+    @Test("a refused pairing or Keychain request stops automatic connects until the user connects",
+          arguments: [LGTVError.pairingRejected, .keychainError(KeychainError.retrieveFailed(-128))])
+    func pairingRefusalStopsRetries(error: LGTVError) async throws {
         let harness = try makeHarness(reachable: false, config: config())
-        harness.webOS.connectResults = [.failure(LGTVError.pairingRejected)]
+        harness.webOS.connectResults = [.failure(error)]
         harness.webOS.connectionStateAfterConnectFailure = .disconnected
 
         await harness.controller.ensureTVAwake(reason: "systemWake")
