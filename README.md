@@ -12,7 +12,7 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-I use a 42-inch LG C3 as my monitor and plug my Mac into a CalDigit TS5 Plus dock with a single cable. The one thing I couldn’t get working reliably was waking the TV along with my Mac. [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar) solved that for me, and I’ve since tailored it to my desk. Now my volume keys follow the Mac’s audio output, I can control my desk lights from the menu bar and sync their color to my wallpaper, and my lighting automations follow my Mac’s sleep and wake cycle.
+I use a 42-inch LG C3 as my monitor and plug my Mac into a CalDigit TS5 dock with a single cable. The one thing I couldn’t get working reliably was waking the TV along with my Mac. [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar) solved that for me, and I’ve since tailored it to my desk. Now my volume keys follow the Mac’s audio output, I can control my desk lights from the menu bar and sync their color to my wallpaper, and my lighting automations follow my Mac’s sleep and wake cycle.
 
 <p align="center">
   <a href="https://ko-fi.com/eayala/tip"><img src="https://cdn.prod.website-files.com/5c14e387dab576fe667689cf/670f5a01c01ea9191809398c_support_me_on_kofi_blue.avif" alt="Support my work on LG Mac Display on Ko-fi" height="36"></a>
