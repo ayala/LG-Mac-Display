@@ -1,8 +1,9 @@
 # Hardware validation
 
-Things that were written without a TV to try them on. Check each on real hardware, then delete
-the row or record what differed. Turn on "Record a diagnostic log" with "Include routine events"
-first, and export the log if anything misbehaves.
+The [desk setup guide](DESK-SETUP.md) covers everyday use. This checklist separates observations
+on a specific LG C2 from checks that still need hardware. Record your model, firmware and
+results when confirming a behavior. For troubleshooting, turn on “Record a diagnostic log”
+and “Include routine events” in Advanced. Review the exported log before sharing it.
 
 ## Signed updates
 

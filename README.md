@@ -1,156 +1,91 @@
-# LG Mac Display
-
-An independent Apple silicon fork of [Samantha’s original app](https://github.com/thesammykins)
-for using an LG webOS TV as a Mac display. It adds multi-brand light controls, wallpaper color
-matching, display-aware wake and audio output selection. The original MIT license and
-attribution are preserved. [Support the original developer](https://ko-fi.com/sammykins/tip).
-
-## Screenshots
-
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/menu-dark.png">
-    <img src="images/menu.png" width="300" alt="LG C2 on HDMI 1 with optical output and volume set to 24 on the Lounge Sonos">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/settings-picture-dark.png">
-    <img src="images/settings-picture.png" width="485" alt="Picture settings on a rooted TV: pixel brightness, contrast, screen brightness, colour and sharpness for HDMI 1 in Game mode">
-  </picture>
+  <img src="images/app-icon.png" width="192" height="192" alt="LG Mac Display app icon">
+</p>
+<h1 align="center">LG Mac Display</h1>
+<p align="center">
+  Control an LG webOS TV, the speakers you use with it and the lights around your desk from the Mac menu bar.
+</p>
+<p align="center">
+  <a href="https://github.com/ayala/LGMacDisplay/releases/latest"><strong>Download for Apple silicon</strong></a> ·
+  <a href="#connect-your-tv">Connect your TV</a> ·
+  <a href="docs/DESK-SETUP.md">Desk setup guide</a> ·
+  <a href="CHANGELOG.md">What's new</a>
 </p>
 
-[Sound](images/settings-sound.png) · [Automation](images/settings-automation.png) · [Display Lock](images/settings-display.png) · [Panel Care](images/settings-panel-care.png)
+I use an LG TV as my Mac display. I started with [Samantha’s LGTVMenuBar](https://github.com/thesammykins/LGTVMenuBar) and customized it for my own desk. I wanted my volume keys to follow the audio output I picked on my Mac. Then I added controls for my desk lights, wallpaper color sync and automations that bring the TV and lights on when I sit down to work.
 
-## Features
+<p align="center">
+  <a href="https://ko-fi.com/eayala/tip"><strong>☕ Support my work on LG Mac Display</strong></a> · Ko-fi
+</p>
 
-- **Power with your Mac**: turns the TV on when the Mac wakes and off when it sleeps. A TV showing another input or a streaming app is left alone.
-- **Display Lock**: holds the Mac's resolution, refresh rate and HDR, and optionally the TV's PC input label and picture mode, while the TV shows the Mac's input.
-- **Menu bar controls**: power, screen off, input, sound output and a volume slider weighted towards the quiet end.
-- **Volume keys**: choose the TV or a saved speaker independently of the TV's audio output.
-- **Stays connected**: reconnects by itself after the TV or network drops, without waking the TV.
-- **Cannot loop**: automation that repeats too often pauses itself and tells you.
-- **Rooted TVs (optional)**: SSH or Telnet to a TV rooted with Homebrew Channel, with the key kept in the Keychain, for settings the normal connection cannot change.
-- **Newer webOS**: secure `wss://<tv>:3001` first, falling back to `ws://<tv>:3000`.
-- **Signed updates**: Sparkle 2 with signed GitHub release appcasts.
-- **Network audio**: control an Arylic amplifier, one Sonos room or a Yamaha MusicCast main zone.
+## One menu for the desk
 
-## Requirements
+<table>
+<tr>
+<td width="46%" align="center">
+<img src="images/desk-menu.png" width="360" alt="Connected LG OLED on HDMI 2 with volume, input, TV audio, Screen Off and Desk Light controls">
+</td>
+<td valign="middle">
 
-- macOS 15.0+
-- LG webOS TV (2018 or newer recommended)
-- TV and Mac on the same network
-- Accessibility permission for keyboard media key capture
+**Check the input.** See what the TV is showing before switching to the Mac. Opening the menu checks the connection without waking a sleeping TV.
 
-## Installation and updates
+**Adjust the room.** Drag the volume slider or toggle a desk light. Click a light’s name to open its own controls.
 
-Download the arm64 ZIP from [GitHub Releases](https://github.com/ayala/LGMacDisplay/releases/latest)
-and extract **LG Mac Display.app** to Applications. Quit any previous copy first.
-This fork shares its bundle ID, settings and Keychain service with the original app.
-Use one copy at a time. Allow Accessibility for keyboard volume controls if desired.
+**Take a break.** Choose **Screen Off** to blank the panel while the TV stays on, or **Turn TV Off** when you’re finished.
 
-Local fork builds use a persistent signing identity and are **not Apple notarized**. macOS may block first launch
-or ask for renewed permissions. Sparkle checks only this fork’s feed. Both the feed and the
-archive require EdDSA signatures. Settings → General provides automatic check and installation
-options and a manual check. An older build without this fork’s key needs a one-time manual upgrade.
+</td>
+</tr>
+</table>
 
-The popover shows **Update** when Sparkle has a signed update
-available. Click once to install that version and restart. Sparkle shows progress
-and any required prompts. A prepared update can resume without another download.
-To check manually, choose **Settings → General → Check for Updates…**.
+## Where do the volume keys go?
 
-## Building
+Choose the device in **Sound → Slider and keys**, then set **General → Volume key behavior**. The TV’s own audio output is a separate choice.
 
-Use Swift 6.4 or later with the pinned packages. Run `swift build` and `swift test` in a
-compatible Xcode toolchain. See [release instructions](docs/RELEASING.md) for local
-packaging. The inherited DMG scripts are separate from the fork’s ZIP release process.
+| If you want to… | Choose |
+| --- | --- |
+| Use the TV on HDMI and switch back to headphones | **Follow Mac audio output**. Map the TV or speaker to its Mac audio output. The app handles the keys when that output is active and the target is available. macOS handles other outputs. |
+| Keep adjusting the same device while switching Mac outputs | **Always control TV** or **Always control speaker**, depending on your target. |
+| Let macOS handle every press | **Off**. The menu slider remains available. |
 
-## Setup
+Switch outputs in Control Center and watch **Volume keys now**. Moving a window between displays leaves the audio route unchanged. The app can also control a compatible Arylic amplifier, a Sonos room or the main zone of a Yamaha MusicCast receiver.
 
-On first launch the app asks for the TV's name, IP address and MAC address (both are under
-Network in the TV's settings), then connects. The TV shows a prompt; accept it with the remote.
-Give the TV a fixed IP address on your router so it does not change.
+<p align="center">
+  <img src="images/general-1.0.png" width="536" alt="General at the top of the nine-section sidebar, with Follow Mac audio output enabled and volume keys currently handled by MacBook Pro Speakers">
+  <br><sub>General in the original 1.0 build. The Mac speakers are active, so macOS handles the keys.</sub>
+</p>
 
-Everything else is in Settings, opened from the menu or with Command-comma:
+## Let the lights follow a display
 
-- **TV**: addresses, which input the Mac is plugged into, connection status.
-- **Sound**: choose **Add Speaker…**, enter the system, name and address, then **Check and Use**. Select the device for the slider and volume keys here or in the menu. Enable keyboard control in General. If the speaker stops answering, use **Retry** or explicitly choose LG TV.
-- **Picture**: on a rooted TV, adjust the active preset. Release a slider to apply it. Use **Read Again** after switching inputs or changing settings with the remote.
-- **Automation**: power and input behaviour, Wake-on-LAN options. Opening the menu checks status without waking the TV.
-- **Display**: Display Lock.
-- **Panel Care**: when the last pixel refresh ran, use since then, when the next is due, and making room for it while the Mac is locked or asleep, optionally only during set hours (rooted TVs).
-- **General**: open at login, volume keys, updates. Under **Volume Keys**, choose **Follow Mac audio output**. Check **TV audio output** once. A single LG TV on HDMI is recognized automatically when possible. Switch outputs in Control Center or Sound to hand the keys between the Mac and the TV. **Volume keys now** shows the current route. **Always control TV** ignores the Mac output. **Off** leaves keys with macOS.
-- **Advanced**: rooted TV access and the diagnostic log.
+Pick a light in **Lighting** and choose **Match wallpaper**. On a two-display desk, you can follow the wallpaper on the LG even while working on the laptop. The app reads the wallpaper image file. It doesn’t sample live video or record your screen.
 
-### Display-aware wake
+Each light has its own wake color, brightness and sleep behavior. Live wallpaper changes leave brightness alone and only affect lights that are already on. [Set up Yeelight, Govee LAN or a Hue Bridge](docs/DESK-SETUP.md#pair-a-light).
 
-In **Display**, select the external monitor or leave automatic LG detection enabled.
-Display Lock need not be on. In **Automation**, enable **Only wake when connected to this display**
-to require that monitor for automatic TV and light wakes. It starts off. macOS has up to
-six seconds to report an online display. A sleeping panel can remain online. A powered-off
-TV that disconnects its HDMI receiver may require manual wake. Being on AC power or the
-same network does not qualify. Manual controls and sleep settings are independent.
+<details>
+<summary>See the full Lighting pane, including the fallback color and wake controls</summary>
+<p align="center">
+  <img src="images/wallpaper.png" width="560" alt="Lighting pane expanded vertically with a saved Yeelight, wallpaper display, fallback color and wake brightness">
+</p>
+</details>
 
-### Lighting
+## When the Mac wakes up
 
-Save more than one light in **Settings → Lighting**. An existing Yeelight keeps its name,
-settings and automation. Choose **Add Light…** to add another without replacing it.
-Select a saved light to rename it, adjust it or remove just that light. A name change is
-local to this Mac. Each menu row shows that light’s power and brightness when supported.
-Click its name to open its settings. Other lights continue working if one goes offline.
+- **At the desk** — Select the LG in **Display**. In **Automation**, enable **Only wake when connected to this display** so the TV and lights wake only when the Mac detects that screen.
+- **During a movie** — Power and input automation check what the TV is showing and whether the app woke it. A streaming app or another input can prevent an automatic switch or shutdown.
+- **After reconnecting** — Display Lock can restore a chosen resolution, refresh rate and HDR setting on the Mac while the TV is on the Mac’s input.
 
-- **Yeelight** — Enable LAN Control, choose **Find Strips**, then **Add**. Discovery
-  follows the strip’s device ID. **Use IP** is for a reserved IPv4 address only. A
-  compatible strip later assigned that address could otherwise receive commands.
-- **Govee** — Enable LAN Control in Govee Home for a compatible RGB light on the same
-  network. Choose **Find Lights** and **Add**. The light must report power, brightness
-  and RGB over LAN. Use a trusted LAN with multicast and UDP ports 4001–4003 available.
-  The Mac needs exclusive use of UDP 4002. Govee controls the whole light without a
-  configurable fade. Bluetooth-only, cloud-only and per-segment effects are unsupported.
-- **Philips Hue** — Use a local Hue Bridge with current firmware and the v2 API.
-  Choose **Find Bridges** or enter its reserved private IPv4 address. For a new bridge,
-  press its physical link button and choose **Pair Bridge** within 30 seconds.
-  Choose **List Lights** to add more lights on the paired bridge. The app verifies the
-  Hue HTTPS certificate and bridge ID, and keeps one application key per bridge in
-  Keychain. Removing a light leaves the bridge paired. If its IP changes, list the
-  lights at the new address and add an existing light again to update the address.
-  Color and brightness controls depend on each light’s capabilities.
+Some picture controls, TV-side display settings and panel care features require a rooted TV. [What works on your hardware](docs/HARDWARE-VALIDATION.md) lists confirmed behavior and open checks.
 
-Use a trusted local network. Yeelight and Govee local commands are unencrypted.
-No cloud account is used by this app. Changes to manual color and brightness apply while
-the light is on. Wake and sleep are independent per light and start off for new lights.
-Choose **Turn on when this Mac or its display wakes** and, on color lights, choose
-**Unchanged**, **Fixed** or **Match wallpaper**. Wake brightness is optional. The selected
-transition applies where supported. Unattended wakes wait for user activity. A TV reconnect
-alone does nothing. Sleep automation follows display sleep with Mac sleep as a fallback.
+## Connect your TV
 
-**Match wallpaper** samples the most common color from a thumbnail of the desktop image file
-at wake. In **Lighting → Wallpaper display**, Automatic follows the TV choice in **Display**
-or the only external LG. Select any primary or secondary display here to follow that screen
-independently. Its saved identifier survives changes to display order. If it disconnects,
-live updates pause and wake uses the fixed fallback color until it returns.
+1. Use an **Apple silicon Mac running macOS 15 or later** and an LG webOS TV on the same local network. Connect the Mac’s video output to the TV. The app controls the TV over the network.
+2. [Download the latest arm64 ZIP](https://github.com/ayala/LGMacDisplay/releases/latest), extract **LG Mac Display.app** and move it to Applications. Quit older copies first. The fork shares the original app’s settings and Keychain identity.
+3. Give the TV a name and enter its IP and MAC addresses from the TV’s network settings. Accept the pairing request on the TV with its remote. In **TV**, select the HDMI input used by the Mac.
+4. Open Settings with the gear or **⌘,**. Grant Local Network access if macOS asks. Accessibility is needed for volume key capture. You can leave it off and use the slider.
 
-Enable **Follow wallpaper changes while awake** to check the desktop image after a Space
-switch, display change or leaving System Settings. When macOS updates its wallpaper
-store, the app also rechecks the selected display so Finder’s **Services → Set Desktop
-Picture** can start the configured fade promptly. A check about every 30 seconds covers
-missed changes and automatic rotations. The app reads only the wallpaper image. Live
-updates change color only when the light is on and leave brightness alone. A Space
-switch works when macOS reports a different image. Dynamic wallpapers may provide only a still frame or no readable file.
-At wake, an unavailable or black sample uses your saved fallback. Choose a nonblack color.
+**Updates and trust.** The downloadable build is locally signed and isn’t Apple notarized. macOS may block first launch or ask for Keychain or Accessibility approval after a signing change. **General → Check for Updates** checks this fork’s signed Sparkle feed. Automatic checks and installation have separate switches. [How signing works](docs/RELEASING.md)
 
-### Rooted TVs
+---
 
-Root access is optional and off by default. With a TV rooted through Homebrew Channel and its SSH
-server enabled, turn on **My TV is rooted** in Advanced, enter the TV's shell password once
-(Homebrew Channel's default is `alpine`) and choose **Create Key and Install on TV**. The app
-keeps its private key in the Keychain and remembers the TV's host key. Telnet is offered for TVs
-that only expose that, but it is unencrypted and has no password.
+**For contributors** · [Build and test](docs/DESK-SETUP.md#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Release process](docs/RELEASING.md)
 
-## Development
-
-See [AGENTS.md](AGENTS.md) for commands and rules, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-for how the pieces fit, [docs/HARDWARE-VALIDATION.md](docs/HARDWARE-VALIDATION.md) for what still
-needs checking on a real TV, and [docs/RELEASING.md](docs/RELEASING.md) for packaging.
-
-## License
-
-MIT License - see [LICENSE](LICENSE) for details.
+LG Mac Display is an independent fork of [LGTVMenuBar by Samantha (thesammykins)](https://github.com/thesammykins/LGTVMenuBar). [Support Samantha](https://ko-fi.com/sammykins/tip) · [MIT license](LICENSE)
