@@ -12,7 +12,9 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-I use an LG TV as my Mac display. I started with [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar) and customized it for my own desk. I wanted my volume keys to follow the audio output I picked on my Mac. Then I added controls for my desk lights, wallpaper color sync and automations that bring the TV and lights on when I sit down to work.
+I use a 42-inch LG C3 as my Mac monitor. When I sat down at my desk and woke my Mac, the screen would often stay dark. I couldn’t get the TV to turn on reliably with my Mac until I came across [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar). That solved the problem that brought me to the project and gave me a starting point for everything I’ve added since.
+
+I wanted my volume keys to follow the audio output I picked on my Mac. Then I added controls for my desk lights, wallpaper color sync and automations that bring the TV and lights on when I sit down to work.
 
 <p align="center">
   <a href="https://ko-fi.com/eayala/tip"><img src="https://cdn.prod.website-files.com/5c14e387dab576fe667689cf/670f5a01c01ea9191809398c_support_me_on_kofi_blue.avif" alt="Support my work on LG Mac Display on Ko-fi" height="36"></a>
