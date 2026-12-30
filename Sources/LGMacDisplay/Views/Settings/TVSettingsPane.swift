@@ -53,7 +53,7 @@ struct TVSettingsPane: View {
         } header: {
             Text("TV")
         } footer: {
-            SectionFooter("The MAC address is used to wake the TV. Both addresses are under Network in the TV's settings; give the TV a fixed IP address on your router so it does not change.")
+            SectionFooter("The MAC address wakes the TV. Find both addresses in the TV’s network settings. Reserve the TV’s IP address on your router.")
         }
 
         Section("Connection") {

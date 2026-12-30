@@ -2,7 +2,7 @@
 # Sign one local fork archive. No network upload or private key export.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-repo=https://github.com/ayala/LG-Mac-Display
+repo=https://github.com/ayala/LGMacDisplay
 account=github.ayala.LGTVMenuBar
 plist=Sources/LGMacDisplay/Info.plist
 version=$(plutil -extract CFBundleShortVersionString raw "$plist")

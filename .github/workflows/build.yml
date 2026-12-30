@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   test:
-    if: github.repository == 'ayala/LG-Mac-Display'
+    if: github.repository == 'ayala/LGMacDisplay'
     runs-on: ${{ inputs.runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     steps:
       - uses: actions/checkout@v4

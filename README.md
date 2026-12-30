@@ -42,7 +42,7 @@ attribution are preserved. [Support the original developer](https://ko-fi.com/sa
 
 ## Installation and updates
 
-Download the arm64 ZIP from [GitHub Releases](https://github.com/ayala/LG-Mac-Display/releases/latest)
+Download the arm64 ZIP from [GitHub Releases](https://github.com/ayala/LGMacDisplay/releases/latest)
 and extract **LG Mac Display.app** to Applications. Quit any previous copy first.
 This fork shares its bundle ID, settings and Keychain service with the original app.
 Use one copy at a time. Allow Accessibility for keyboard volume controls if desired.

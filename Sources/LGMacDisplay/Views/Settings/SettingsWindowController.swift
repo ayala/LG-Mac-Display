@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     enum Pane: String, CaseIterable {
-        case tv, sound, picture, lighting, automation, display, panelCare, general, advanced
+        case general, tv, sound, picture, lighting, automation, display, panelCare, advanced
 
         var title: String {
             switch self {
@@ -229,7 +229,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             select(pane)
         }
         fitScreen()
+        let opening = window?.isVisible != true
         window?.makeKeyAndOrderFront(nil)
+        if opening && selection.pane == .tv { window?.makeFirstResponder(nil) }
         NSApp.activate()
     }
 
@@ -237,6 +239,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         guard let index = tabController.tabViewItems.firstIndex(where: { ($0.identifier as? String) == pane.rawValue }) else { return }
         if pane != selection.pane { restoreCompactFrame() }
         tabController.selectedTabViewItemIndex = index
+        // AppKit can restore the last field editor when switching tabs.
+        if pane == .tv { window?.makeFirstResponder(nil) }
         selection.pane = pane
         window?.title = pane.title
         UserDefaults.standard.set(pane.rawValue, forKey: Self.selectedPaneKey)

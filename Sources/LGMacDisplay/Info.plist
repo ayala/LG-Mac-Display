@@ -15,11 +15,11 @@
     <key>CFBundleDisplayName</key>
     <string>LG Mac Display</string>
 	<key>CFBundleVersion</key>
-	<string>43</string>
+	<string>44</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>1.0.1</string>
     <key>SUFeedURL</key>
-    <string>https://github.com/ayala/LG-Mac-Display/releases/latest/download/appcast.xml</string>
+    <string>https://github.com/ayala/LGMacDisplay/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>1HQPY6Ct5Q7CF8D3LJpCrzi1c3Pp1nfB1AD3IHgWEs8=</string>
     <key>SURequireSignedFeed</key>

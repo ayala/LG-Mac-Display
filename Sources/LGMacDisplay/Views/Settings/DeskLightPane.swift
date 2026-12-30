@@ -116,7 +116,7 @@ struct DeskLightPane: View {
                 SectionFooter("Govee LAN applies changes without a configurable transition.")
             }
             if light.settings.target?.supportsColor == true && light.settings.wakeColor == .wallpaper {
-                SectionFooter("Automatic uses the display chosen in Display settings or the only external LG. Wake uses the fallback color if needed. Live changes only affect lights that are on.")
+                SectionFooter("Automatic uses the selected display or the only external LG. Wake uses the fallback color if needed. Live changes affect only lights that are on.")
             }
         }
     }

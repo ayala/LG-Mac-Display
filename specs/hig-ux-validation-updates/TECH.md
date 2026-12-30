@@ -62,7 +62,7 @@ Implemented pieces:
 - `Package.swift` depends on Sparkle 2.9.x through SwiftPM.
 - `SoftwareUpdateController` owns `SPUStandardUpdaterController` and only starts Sparkle when the app bundle has `SUFeedURL` and `SUPublicEDKey`.
 - The General settings tab exposes `Check for Updates...` and `Automatically check for updates`.
-- `Info.plist` points `SUFeedURL` at `https://github.com/ayala/LG-Mac-Display/releases/latest/download/appcast.xml`.
+- `Info.plist` points `SUFeedURL` at `https://github.com/ayala/LGMacDisplay/releases/latest/download/appcast.xml`.
 - `Info.plist` commits the public EdDSA key only. The private key is not stored in the repo.
 - `scripts/build-dmg.sh` embeds `Sparkle.framework` into `Contents/Frameworks` and signs nested frameworks before signing the app.
 - `script/build_and_run.sh` stages the same framework for the UX testing app bundle while keeping Sparkle disabled in `UX_TESTING_APP`.

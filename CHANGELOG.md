@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (build 44)
+
+- General is now the first item in Settings, directly above TV.
+- Opening or returning to TV leaves the name field unfocused. Click the name or press Tab to edit it.
+- Shorter TV and Lighting notes fit on two lines at the compact Settings width.
+
+Requires Apple silicon and macOS 15 or later. The app is locally signed and is not Apple notarized.
+
 ## 1.0 - LG Mac Display
 
 - Control your LG display, audio output and lighting from the menu bar. Existing settings and TV pairing carry over.

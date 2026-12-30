@@ -10,7 +10,7 @@ func read(_ index: Int) throws -> Data {
 }
 require(CommandLine.arguments.count == 4, "expected Info.plist, appcast.xml and archive")
 let info = try PropertyListSerialization.propertyList(from: read(1), format: nil) as! [String: Any]
-let repo = "https://github.com/ayala/LG-Mac-Display"
+let repo = "https://github.com/ayala/LGMacDisplay"
 require(info["SUFeedURL"] as? String == repo + "/releases/latest/download/appcast.xml", "unexpected feed")
 require(info["SURequireSignedFeed"] as? Bool == true &&
         info["SUVerifyUpdateBeforeExtraction"] as? Bool == true &&

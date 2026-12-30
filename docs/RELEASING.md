@@ -1,6 +1,6 @@
 # LG Mac Display releases
 
-This fork uses only [ayala/LG-Mac-Display](https://github.com/ayala/LG-Mac-Display). It does
+This fork uses only [ayala/LGMacDisplay](https://github.com/ayala/LGMacDisplay). It does
 not merge upstream or publish on push. The manual workflow runs checks with read access.
 Use an explicit fork remote. Never push local machine history to a public branch.
 
@@ -24,7 +24,7 @@ Use an explicit fork remote. Never push local machine history to a public branch
    Extract with `ditto -x -k`, verify with `codesign --verify --deep --strict`, and confirm
    Settings → General can check for updates. Keep the previous bundle available for rollback.
 
-The public feed is https://github.com/ayala/LG-Mac-Display/releases/latest/download/appcast.xml.
+The public feed is https://github.com/ayala/LGMacDisplay/releases/latest/download/appcast.xml.
 The first fork release requires manual installation on machines running the upstream updater
 or a build without Sparkle. Automatic updates may finish on quit or require user interaction.
 

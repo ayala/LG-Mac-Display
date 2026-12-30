@@ -92,10 +92,21 @@ extension UXSnapshotRenderer {
             backdrop.addChildWindow(window, ordered: .above)
             for pane in SettingsWindowController.Pane.allCases {
                 settings.show(pane: pane)
-                window.makeFirstResponder(nil)
+                if pane != .tv { window.makeFirstResponder(nil) }
                 window.setFrameOrigin(NSPoint(x: bounds.midX - window.frame.width / 2,
                                               y: bounds.midY - window.frame.height / 2))
                 try await capture(window, over: backdrop, to: directory.appending(path: "settings-\(pane.rawValue)-\(suffix).png"))
+                if pane == .tv {
+                    guard !(window.firstResponder is NSTextView) else { throw CaptureError.focus }
+                    window.selectNextKeyView(nil)
+                    try await Task.sleep(for: .milliseconds(200))
+                    guard let editor = window.firstResponder as? NSTextView,
+                          editor.string == controller.configuration?.name else { throw CaptureError.focus }
+                    settings.show(pane: .general)
+                    settings.show(pane: .tv)
+                    try await Task.sleep(for: .milliseconds(300))
+                    guard !(window.firstResponder is NSTextView) else { throw CaptureError.focus }
+                }
             }
             let initial = window.frame
             guard let zoom = window.standardWindowButton(.zoomButton), zoom.isEnabled,
@@ -123,7 +134,7 @@ extension UXSnapshotRenderer {
         }
     }
 
-    private enum CaptureError: Error { case resize, dismissal }
+    private enum CaptureError: Error { case resize, dismissal, focus }
 
     private func capture(_ window: NSWindow, over background: NSWindow, to url: URL, settle: Bool = true) async throws {
         try await Task.sleep(for: .milliseconds(settle ? 900 : 17))
