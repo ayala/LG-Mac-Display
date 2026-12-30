@@ -15,7 +15,7 @@
 I use an LG TV as my Mac display. I started with [Samantha’s LGTVMenuBar](https://github.com/thesammykins/LGTVMenuBar) and customized it for my own desk. I wanted my volume keys to follow the audio output I picked on my Mac. Then I added controls for my desk lights, wallpaper color sync and automations that bring the TV and lights on when I sit down to work.
 
 <p align="center">
-  <a href="https://ko-fi.com/eayala/tip"><strong>☕ Support my work on LG Mac Display</strong></a> · Ko-fi
+  <a href="https://ko-fi.com/eayala/tip"><img src="https://cdn.prod.website-files.com/5c14e387dab576fe667689cf/670f5a01c01ea9191809398c_support_me_on_kofi_blue.avif" alt="Support my work on LG Mac Display on Ko-fi" height="36"></a>
 </p>
 
 ## One menu for the desk
