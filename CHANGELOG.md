@@ -2,11 +2,11 @@
 
 ## 1.0.2 (build 45)
 
-- LG Mac Display now renames existing TV pairing, Hue bridge and root access credentials in place as each is used. An existing destination item takes priority.
-- Reconnecting skips unchanged pairing keys. Changed credentials update the same Keychain item so its access list can stay in place.
-- If Keychain access is denied, automatic TV connections pause. Choose Connect to try again.
+- After the TV accepts your saved pairing, the app creates a new **LG Mac Display – TV pairing** item. It checks the saved copy before removing the matching old item. A conflicting item is left alone.
+- Reconnecting with the same key skips unnecessary writes. If access to the saved pairing is denied, automatic attempts pause until you choose Connect.
+- Hue and root access credentials are copied to clearly named items when used. Their originals are retained.
 
-macOS may still ask for approval during the move, possibly under the previous item name. This update does not grant permissions or reset Keychain. Requires Apple silicon and macOS 15 or later. The app is locally signed and is not Apple notarized.
+macOS may ask for access under the old name during migration. The app does not change your permission settings. Requires Apple silicon and macOS 15 or later. This build is locally signed and is not Apple notarized.
 
 ## 1.0.1 (build 44)
 

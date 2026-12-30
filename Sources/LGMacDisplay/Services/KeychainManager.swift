@@ -1,10 +1,13 @@
 import Foundation
 import Security
 
-/// Login Keychain generic passwords. Only explicit removal deletes an item.
+/// Login Keychain generic passwords with deferred pairing migration.
 /// Security calls are thread-safe and item references stay local to each operation.
 public final class KeychainManager: KeychainManagerProtocol, Sendable {
-    public init() {}
+    private let store: any CredentialStore
+
+    public init() { store = LoginCredentialStore() }
+    init(store: any CredentialStore) { self.store = store }
 
     private enum Credential: String {
         case pairing = "LG Mac Display – TV pairing"
@@ -25,11 +28,34 @@ public final class KeychainManager: KeychainManagerProtocol, Sendable {
     }
 
     public func loadClientKey(for ipAddress: String) throws -> String? {
-        guard let data = try load(.pairing, ipAddress) else { return nil }
-        guard let value = String(data: data, encoding: .utf8) else {
+        try registrationKey(for: ipAddress).key
+    }
+
+    public func registrationKey(for ipAddress: String) throws -> (key: String?, legacy: Bool) {
+        let kind = Credential.pairing
+        let current = try store.read(kind.rawValue, ipAddress)
+        guard let data = try current ?? store.read(kind.previousService, ipAddress) else {
+            return (nil, false)
+        }
+        guard let value = String(data: data, encoding: .utf8), !value.isEmpty else {
             throw LGTVError.keychainError(KeychainError.dataConversionFailed)
         }
-        return value
+        return (value, current == nil)
+    }
+
+    public func confirmLegacyKey(_ original: String, accepted: String, for ipAddress: String) throws {
+        guard !accepted.isEmpty else { return }
+        let kind = Credential.pairing
+        let data = Data(accepted.utf8)
+        // Add only. A destination created during registration belongs to another operation.
+        try store.add(data, kind.rawValue, ipAddress)
+        guard try store.read(kind.rawValue, ipAddress) == data else {
+            throw LGTVError.keychainError(KeychainError.dataConversionFailed)
+        }
+        // Preserve a different old credential if the TV issued a replacement.
+        if data == Data(original.utf8) {
+            try store.remove(kind.previousService, ipAddress, matching: data)
+        }
     }
 
     public func deleteClientKey(for ipAddress: String) throws {
@@ -41,20 +67,48 @@ public final class KeychainManager: KeychainManagerProtocol, Sendable {
     }
 
     public func loadSecret(account: String) throws -> Data? {
-        try load(.secret(account), account)
+        let kind = Credential.secret(account)
+        if let data = try store.read(kind.rawValue, account) { return data }
+        guard let old = try store.read(kind.previousService, account) else { return nil }
+        // Optional credentials have no TV registration handshake. Keep their originals
+        // available until the user explicitly removes the credential.
+        try? store.add(old, kind.rawValue, account)
+        return old
     }
 
     public func deleteSecret(account: String) throws {
         try remove(.secret(account), account)
     }
 
+    private func save(_ data: Data, _ kind: Credential, _ account: String) throws {
+        if let current = try store.read(kind.rawValue, account) {
+            if current != data { try store.update(data, kind.rawValue, account) }
+        } else {
+            try store.add(data, kind.rawValue, account)
+        }
+    }
+
+    private func remove(_ kind: Credential, _ account: String) throws {
+        for service in [kind.previousService, kind.rawValue] {
+            try store.remove(service, account, matching: nil)
+        }
+    }
+}
+
+protocol CredentialStore: Sendable {
+    func read(_ service: String, _ account: String) throws -> Data?
+    func add(_ data: Data, _ service: String, _ account: String) throws
+    func update(_ data: Data, _ service: String, _ account: String) throws
+    func remove(_ service: String, _ account: String, matching: Data?) throws
+}
+
+private struct LoginCredentialStore: CredentialStore {
     private func query(_ service: String, _ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account]
     }
 
-    // Request only a reference. Reading the password here would prompt under the old name.
     private func reference(_ service: String, _ account: String) throws -> CFTypeRef? {
         var search = query(service, account)
         search[kSecReturnRef as String] = true
@@ -72,37 +126,12 @@ public final class KeychainManager: KeychainManagerProtocol, Sendable {
         [kSecValueRef as String: item] as CFDictionary
     }
 
-    private func resolve(_ kind: Credential, _ account: String) throws -> CFTypeRef? {
-        if let current = try reference(kind.rawValue, account) { return current }
-        guard let old = try reference(kind.previousService, account) else {
-            // A concurrent request may have just renamed the item.
-            return try reference(kind.rawValue, account)
-        }
-
-        // Keep the same item, password and access list. A persistent reference can
-        // change with the service name, so use the live item reference throughout.
-        let changes = [kSecAttrService as String: kind.rawValue,
-                       kSecAttrLabel as String: kind.rawValue]
-        let status = SecItemUpdate(match(old), changes as CFDictionary)
-        switch status {
-        case errSecSuccess:
-            return old
-        case errSecDuplicateItem, errSecItemNotFound:
-            guard let current = try reference(kind.rawValue, account) else {
-                throw LGTVError.keychainError(KeychainError.retrieveFailed(status))
-            }
-            return current
-        case errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed:
-            // Respect a denied request instead of immediately asking again.
-            throw LGTVError.keychainError(KeychainError.retrieveFailed(status))
-        default:
-            // If the store cannot rename metadata, keep using its existing item.
-            return old
-        }
+    func read(_ service: String, _ account: String) throws -> Data? {
+        guard let item = try reference(service, account) else { return nil }
+        return try value(item)
     }
 
-    private func load(_ kind: Credential, _ account: String) throws -> Data? {
-        guard let item = try resolve(kind, account) else { return nil }
+    private func value(_ item: CFTypeRef) throws -> Data {
         let search: [String: Any] = [kSecValueRef as String: item, kSecReturnData as String: true]
         var result: CFTypeRef?
         let status = SecItemCopyMatching(search as CFDictionary, &result)
@@ -112,29 +141,31 @@ public final class KeychainManager: KeychainManagerProtocol, Sendable {
         return data
     }
 
-    private func save(_ data: Data, _ kind: Credential, _ account: String) throws {
-        let status: OSStatus
-        if let item = try resolve(kind, account) {
-            status = SecItemUpdate(match(item), [kSecValueData as String: data] as CFDictionary)
-        } else {
-            var attributes = query(kind.rawValue, account)
-            attributes[kSecAttrLabel as String] = kind.rawValue
-            attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
-            attributes[kSecValueData as String] = data
-            status = SecItemAdd(attributes as CFDictionary, nil)
-        }
+    func add(_ data: Data, _ service: String, _ account: String) throws {
+        var attributes = query(service, account)
+        attributes[kSecAttrLabel as String] = service
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
+        attributes[kSecValueData as String] = data
+        let status = SecItemAdd(attributes as CFDictionary, nil)
         guard status == errSecSuccess else {
             throw LGTVError.keychainError(KeychainError.saveFailed(status))
         }
     }
 
-    private func remove(_ kind: Credential, _ account: String) throws {
-        // Remove the legacy entry first so it cannot reappear after a deliberate removal.
-        for service in [kind.previousService, kind.rawValue] {
-            let status = SecItemDelete(query(service, account) as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
-                throw LGTVError.keychainError(KeychainError.deleteFailed(status))
-            }
+    func update(_ data: Data, _ service: String, _ account: String) throws {
+        let status = SecItemUpdate(query(service, account) as CFDictionary,
+                                   [kSecValueData as String: data] as CFDictionary)
+        guard status == errSecSuccess else {
+            throw LGTVError.keychainError(KeychainError.saveFailed(status))
+        }
+    }
+
+    func remove(_ service: String, _ account: String, matching: Data?) throws {
+        guard let item = try reference(service, account) else { return }
+        if let matching, try value(item) != matching { return }
+        let status = SecItemDelete(match(item))
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw LGTVError.keychainError(KeychainError.deleteFailed(status))
         }
     }
 }

@@ -18,7 +18,7 @@ struct WebOSClientFakeTVTests {
 
     private func makeClient(
         _ tv: FakeTV,
-        keychain: MockKeychainManager = MockKeychainManager(),
+        keychain: any KeychainManagerProtocol = MockKeychainManager(),
         endpointCount: Int = 1,
         handshake: Duration = .milliseconds(400),
         pairingPrompt: Duration = .seconds(5),
@@ -37,6 +37,33 @@ struct WebOSClientFakeTVTests {
         while !condition() && ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }
+    }
+
+    @Test("only successful registration retires the matching legacy item", arguments: [true, false])
+    func legacyRegistration(_ accepted: Bool) async throws {
+        let tv = FakeTV()
+        try await tv.start()
+        defer { tv.stop() }
+        if !accepted { tv.registration = .reject }
+        let store = FixtureCredentials()
+        let keys = KeychainManager(store: store)
+        let old = "com.lgtvmenubar.clientkeys"
+        let data = Data("fake-client-key".utf8)
+        try store.add(data, old, config.ipAddress)
+        try store.add(data, old, "unrelated")
+        let client = makeClient(tv, keychain: keys)
+        defer { client.disconnect() }
+        if accepted {
+            try await client.connect(to: config) { _ in }
+        } else {
+            await #expect(throws: LGTVError.pairingRejected) {
+                try await client.connect(to: config) { _ in }
+            }
+        }
+        #expect(try store.read(old, config.ipAddress) == (accepted ? nil : data))
+        #expect(try store.read("LG Mac Display – TV pairing", config.ipAddress) == (accepted ? data : nil))
+        #expect(try store.read(old, "unrelated") == data)
+        #expect(try keys.registrationKey(for: config.ipAddress).legacy == !accepted)
     }
 
     @Test("only a changed registration key is saved", arguments: ["fake-client-key", "previous-key"])

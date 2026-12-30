@@ -12,8 +12,11 @@ and “Include routine events” in Advanced. Review the exported log before sha
   launch. Check that normal reconnects and a later launch reuse the pairing. Check the
   same behavior on a later build signed with the same identity. Record only prompt
   timing and labels, never the credential, account or password.
+- Confirm that a successful registration with the same key creates “LG Mac Display – TV pairing”
+  and retires only the matching original. Denial, rejection or a conflicting destination must
+  leave the old item intact. Never reveal the saved password during these checks.
 - On configured systems, check Hue and optional SSH access independently. Credentials
-  are renamed on demand. An untouched credential can still show the old name.
+  are copied on demand. The original items remain available.
 
 ## Signed updates
 

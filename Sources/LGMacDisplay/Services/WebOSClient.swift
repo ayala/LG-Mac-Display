@@ -114,6 +114,7 @@ final class WebOSClient: WebOSClientProtocol {
     private var handshakeCompleted = false
     // Held only for the registration exchange, so an echoed key needs no Keychain write.
     private var registrationKey: String?
+    private var registeringLegacyKey = false
     private var messageCounter = 1
     private var pendingRequests: [String: PendingRequest] = [:]
     private var handshakeContinuation: CheckedContinuation<Void, Error>?
@@ -294,6 +295,7 @@ final class WebOSClient: WebOSClientProtocol {
         webSocketTask = nil
         handshakeCompleted = false
         registrationKey = nil
+        registeringLegacyKey = false
         failHandshake(reason)
 
         let requestsToFail = pendingRequests
@@ -542,7 +544,7 @@ final class WebOSClient: WebOSClientProtocol {
 
         var existingClientKey: String?
         if let ipAddress = configuration?.ipAddress {
-            existingClientKey = try keychainManager.loadClientKey(for: ipAddress)
+            (existingClientKey, registeringLegacyKey) = try keychainManager.registrationKey(for: ipAddress)
         }
 
         var payload: [String: Any] = [
@@ -679,7 +681,10 @@ final class WebOSClient: WebOSClientProtocol {
         handshakeTimeoutTask?.cancel()
         handshakeTimeoutTask = nil
         handshakeCompleted = true
-        defer { registrationKey = nil }
+        defer {
+            registrationKey = nil
+            registeringLegacyKey = false
+        }
         capabilities = TVCapabilities()
         capabilities.usesSSL = usesSSL
         publishConnectionState(.connected, attemptID: attemptID)
@@ -690,10 +695,14 @@ final class WebOSClient: WebOSClientProtocol {
         }
 
         if let payload = messageDict["payload"] as? [String: Any],
-           let clientKey = payload["client-key"] as? String, clientKey != registrationKey,
+           let clientKey = payload["client-key"] as? String, !clientKey.isEmpty,
            let ipAddress = configuration?.ipAddress {
             do {
-                try keychainManager.saveClientKey(clientKey, for: ipAddress)
+                if registeringLegacyKey, let registrationKey {
+                    try keychainManager.confirmLegacyKey(registrationKey, accepted: clientKey, for: ipAddress)
+                } else if clientKey != registrationKey {
+                    try keychainManager.saveClientKey(clientKey, for: ipAddress)
+                }
             } catch {
                 log("error", "Failed to save client key", ["error": error.localizedDescription])
             }

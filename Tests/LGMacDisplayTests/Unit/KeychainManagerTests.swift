@@ -1,83 +1,89 @@
 import Testing
 import Foundation
-import Security
+import Synchronization
 @testable import LGMacDisplay
 
-/// Each test owns a unique synthetic account, never a TV address or actual bridge ID.
+final class FixtureCredentials: CredentialStore {
+    enum Failure: Error { case denied, collision, verification, removal }
+    let failure: Failure?
+    private let values = Mutex<[String: Data]>([:])
+    init(_ failure: Failure? = nil) { self.failure = failure }
+
+    func read(_ service: String, _ account: String) throws -> Data? {
+        let result = values.withLock { $0[service + "/" + account] }
+        if failure == .verification, service.hasPrefix("LG Mac Display"), result != nil {
+            throw Failure.verification
+        }
+        return result
+    }
+
+    func add(_ data: Data, _ service: String, _ account: String) throws {
+        if failure == .denied, service.hasPrefix("LG Mac Display") { throw Failure.denied }
+        try values.withLock {
+            let key = service + "/" + account
+            guard $0[key] == nil else { throw Failure.collision }
+            $0[key] = data
+        }
+    }
+
+    func update(_ data: Data, _ service: String, _ account: String) throws {
+        values.withLock { $0[service + "/" + account] = data }
+    }
+
+    func remove(_ service: String, _ account: String, matching: Data?) throws {
+        if failure == .removal { throw Failure.removal }
+        values.withLock {
+            let key = service + "/" + account
+            if matching == nil || $0[key] == matching { $0[key] = nil }
+        }
+    }
+}
+
 @Suite("KeychainManager Tests")
 struct KeychainManagerTests {
-    private let manager = KeychainManager()
+    private let old = "com.lgtvmenubar.clientkeys"
+    private let current = "LG Mac Display – TV pairing"
+    private let fixture = Data("fixture".utf8)
 
-    private func query(_ service: String, _ account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service, kSecAttrAccount as String: account]
-    }
-
-    private func seed(_ service: String, _ account: String) throws -> CFTypeRef {
-        var q = query(service, account)
-        q[kSecValueData as String] = Data("fixture".utf8)
-        q[kSecReturnRef as String] = true
-        var ref: CFTypeRef?
-        let status = SecItemAdd(q as CFDictionary, &ref)
-        try #require(status == errSecSuccess)
-        return try #require(ref)
-    }
-
-    private func checkIdentity(_ item: CFTypeRef, service: String, account: String) throws {
-        var q = query(service, account)
-        q[kSecAttrLabel as String] = service
-        q[kSecReturnRef as String] = true
-        var found: CFTypeRef?
-        let status = SecItemCopyMatching(q as CFDictionary, &found)
-        try #require(status == errSecSuccess)
-        #expect(CFEqual(item, found))
-    }
-
-    @Test("existing pairing is renamed once, then updated on the same item")
-    func migratePairing() throws {
-        let account = UUID().uuidString
-        let old = "com.lgtvmenubar.clientkeys"
-        let current = "LG Mac Display – TV pairing"
-        let item = try seed(old, account)
-        defer { try? manager.deleteClientKey(for: account) }
-        for _ in 0..<2 {
-            #expect(try manager.loadClientKey(for: account) == "fixture")
-            try checkIdentity(item, service: current, account: account)
+    @Test("failed migration leaves the original intact", arguments: [
+        FixtureCredentials.Failure.denied, .collision, .verification, .removal
+    ])
+    func failedMigration(_ failure: FixtureCredentials.Failure) throws {
+        let store = FixtureCredentials(failure)
+        let manager = KeychainManager(store: store)
+        try store.add(fixture, old, "test")
+        #expect(try manager.registrationKey(for: "test").legacy)
+        if failure == .collision { try store.add(Data("other".utf8), current, "test") }
+        #expect(throws: failure) {
+            try manager.confirmLegacyKey("fixture", accepted: "fixture", for: "test")
         }
-        #expect(SecItemCopyMatching(query(old, account) as CFDictionary, nil) == errSecItemNotFound)
-        try manager.saveClientKey("replacement", for: account)
-        try checkIdentity(item, service: current, account: account)
-        #expect(try manager.loadClientKey(for: account) == "replacement")
+        #expect(try store.read(old, "test") == fixture)
+        if failure == .collision { #expect(try manager.loadClientKey(for: "test") == "other") }
     }
 
-    @Test("new credentials win without overwriting a legacy item")
-    func collision() throws {
-        let account = UUID().uuidString
-        defer { try? manager.deleteClientKey(for: account) }
-        #expect(try manager.loadClientKey(for: account) == nil)
-        try manager.saveClientKey("current", for: account)
-        let old = try seed("com.lgtvmenubar.clientkeys", account)
-        #expect(try manager.loadClientKey(for: account) == "current")
-        var result: CFTypeRef?
-        let search: [String: Any] = [kSecValueRef as String: old, kSecReturnData as String: true]
-        #expect(SecItemCopyMatching(search as CFDictionary, &result) == errSecSuccess)
-        #expect(result as? Data == Data("fixture".utf8))
-        try manager.deleteClientKey(for: account)
-        #expect(try manager.loadClientKey(for: account) == nil)
+    @Test("a changed source is never removed")
+    func changed() throws {
+        let store = FixtureCredentials()
+        let manager = KeychainManager(store: store)
+        try store.add(fixture, old, "test")
+        try manager.confirmLegacyKey("previous", accepted: "previous", for: "test")
+        #expect(try store.read(old, "test") == fixture)
+        #expect(try manager.loadClientKey(for: "test") == "previous")
+        try manager.deleteClientKey(for: "test")
+        #expect(try manager.loadClientKey(for: "test") == nil)
     }
 
-    @Test("root and bridge credentials keep their identity", arguments: ["ssh-key.", "password.", "hue.bridge."])
+    @Test("optional credentials retain their original", arguments: ["ssh-key.", "password.", "hue.bridge."])
     func migrateSecret(prefix: String) throws {
-        let account = prefix + UUID().uuidString
-        let item = try seed("com.lgtvmenubar.rootaccess", account)
-        defer { try? manager.deleteSecret(account: account) }
+        let store = FixtureCredentials()
+        let manager = KeychainManager(store: store)
+        try store.add(fixture, "com.lgtvmenubar.rootaccess", prefix)
+        #expect(try manager.loadSecret(account: prefix) == fixture)
         let service = prefix == "hue.bridge." ? "LG Mac Display – Hue bridge" : "LG Mac Display – TV root access"
-        #expect(try manager.loadSecret(account: account) == Data("fixture".utf8))
-        try checkIdentity(item, service: service, account: account)
-        let replacement = Data([0, 249, 2])
-        try manager.saveSecret(replacement, account: account)
-        try checkIdentity(item, service: service, account: account)
-        #expect(try manager.loadSecret(account: account) == replacement)
+        #expect(try store.read(service, prefix) == fixture)
+        try manager.saveSecret(Data([1]), account: prefix)
+        #expect(try manager.loadSecret(account: prefix) == Data([1]))
+        #expect(try store.read("com.lgtvmenubar.rootaccess", prefix) == fixture)
     }
 
     // MARK: - KeychainError Tests (these don't require real keychain access)
