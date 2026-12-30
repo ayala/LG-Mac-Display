@@ -12,9 +12,7 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-I use a 42-inch LG C3 as my Mac monitor. When I sat down at my desk and woke my Mac, the screen would often stay dark. I couldn’t get the TV to turn on reliably with my Mac until I came across [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar). That solved the problem that brought me to the project and gave me a starting point for everything I’ve added since.
-
-I wanted my volume keys to follow the audio output I picked on my Mac. Then I added controls for my desk lights, wallpaper color sync and automations that bring the TV and lights on when I sit down to work.
+I use a 42-inch LG C3 as my monitor and plug my Mac into a CalDigit TS5 Plus dock with a single cable. The one thing I couldn’t get working reliably was waking the TV along with my Mac. [LG TV Menu Bar](https://github.com/thesammykins/LGTVMenuBar) solved that for me, and I’ve since tailored it to my desk. Now my volume keys follow the Mac’s audio output, I can control my desk lights from the menu bar and sync their color to my wallpaper, and my lighting automations follow my Mac’s sleep and wake cycle.
 
 <p align="center">
   <a href="https://ko-fi.com/eayala/tip"><img src="https://cdn.prod.website-files.com/5c14e387dab576fe667689cf/670f5a01c01ea9191809398c_support_me_on_kofi_blue.avif" alt="Support my work on LG Mac Display on Ko-fi" height="36"></a>
