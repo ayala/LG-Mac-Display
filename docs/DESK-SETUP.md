@@ -35,7 +35,7 @@ At wake, the app samples a thumbnail of the desktop image and chooses a dominant
 
 ## Wake only at this desk
 
-Select the external LG in **Display** and enable **Automation → Only wake when connected to this display**. This works independently of Display Lock. The app waits up to six seconds for macOS to report the monitor. The TV and lights can each have their own wake and sleep settings.
+Select the external LG in **Display** and enable **Automation → Only turn on TV and lights with this display connected**. A direct connection or a dock works. Wi-Fi alone doesn’t count. Unplugging leaves the TV and lights as they are. Mac sleep still follows your sleep settings. This works independently of Display Lock. The app waits up to six seconds for macOS to report the monitor. The TV and lights can each have their own wake and sleep settings.
 
 If the TV drops its HDMI connection completely while off, macOS may have no monitor to report. Wake it manually or disable that condition. For network wake, check the TV’s standby network settings and the saved MAC address. Opening the menu alone won’t send a wake command.
 

@@ -42,13 +42,13 @@ struct AutomationSettingsPane: View {
         Section {
             Toggle("Connect when the app opens", isOn: controller.configurationBinding(\.autoConnectOnLaunch, default: true))
             Toggle("Turn the TV on when the Mac wakes", isOn: controller.configurationBinding(\.wakeWithMac, default: true))
-            Toggle("Only wake when connected to this display", isOn: controller.configurationBinding(\.requireConnectedDisplay, default: false))
+            Toggle("Only turn on TV and lights with this display connected", isOn: controller.configurationBinding(\.requireConnectedDisplay, default: false))
             Toggle("Sleep the TV with the Mac", isOn: controller.configurationBinding(\.sleepWithMac, default: true))
         } header: {
             Text("Power")
         } footer: {
             if controller.configuration?.requireConnectedDisplay == true {
-                SectionFooter("Automatic TV and light wakes require the monitor chosen in Display settings. A sleeping monitor must still be detectable. Manual controls always work.")
+                SectionFooter("Your Mac must detect the display selected in Display settings, even when it’s asleep. Disconnecting it leaves the TV and lights as they are. Manual controls still work.")
             }
             SectionFooter("Display sleep blanks the screen. Mac sleep turns the TV off. Other inputs and TV apps stay on.")
         }

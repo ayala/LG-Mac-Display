@@ -82,6 +82,23 @@ struct WOLServiceTests {
         #expect(Set(sentTargets.prefix(4).map { "\($0.host):\($0.port)" }) == uniqueDestinations)
     }
 
+    @Test("Automatic Wake-on-LAN stops sending packets when the display disappears")
+    @MainActor func unplugBetweenPackets() async throws {
+        var sent = 0
+        let service = WOLService(interfaceProvider: { [] }, packetSender: { _, _ in
+            await MainActor.run { sent += 1 }
+        })
+        let tv = TVConfiguration(name: "TV", ipAddress: "192.168.88.56", macAddress: "4C:BA:D7:4F:5D:A8",
+                                 wakeBroadcastAddress: "192.168.88.255", wakePort: 9)
+        do {
+            try await AutomaticPowerOn.$displayPresent.withValue({ sent == 0 }) {
+                try await service.sendWakeRequest(to: tv)
+            }
+            Issue.record("Expected the remaining packets to be cancelled")
+        } catch is CancellationError {}
+        #expect(sent == 1)
+    }
+
     @Test("WOLService honors explicit wake broadcast and port")
     func wolServiceHonorsExplicitWakeTarget() async throws {
         var sentTargets: [WOLTarget] = []

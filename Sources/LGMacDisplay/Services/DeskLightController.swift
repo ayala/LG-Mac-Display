@@ -256,6 +256,7 @@ final class DeskLightController: Identifiable {
                 for attempt in 0...delays.count {
                     try Task.checkCancellation()
                     do {
+                        try AutomaticPowerOn.validate()
                         let updated = try await client.perform(target, change: command, milliseconds: snapshot.transitionMS)
                         try Task.checkCancellation()
                         if let power = command?.power, updated.on != power { throw LightError.unavailable }
@@ -269,6 +270,8 @@ final class DeskLightController: Identifiable {
                         try await Task.sleep(for: delays[attempt])
                     }
                 }
+            } catch is CancellationError {
+                return
             } catch {
                 guard !Task.isCancelled else { return }
                 if liveOperation {

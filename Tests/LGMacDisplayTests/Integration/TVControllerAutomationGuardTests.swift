@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 import Foundation
 @testable import LGMacDisplay
@@ -195,6 +196,129 @@ struct TVControllerAutomationGuardTests {
         harness.power.simulateScreenSleepEvent()
         for _ in 0..<100 where light.busy { try await Task.sleep(for: .milliseconds(10)) }
         #expect(await strip.changes.last == LightChange(power: false))
+    }
+
+    private var externalLG: DisplayInfo {
+        DisplayInfo(displayID: 5, uuid: "desk", name: "TV", vendorID: DisplayInfo.lgVendorID,
+                    isBuiltIn: false, currentMode: nil, hdrSupported: false, hdrEnabled: false)
+    }
+
+    @Test("Unplug during the TV power query blocks both ordinary and fallback screen on",
+          arguments: ["Screen Off", "unknown", "error", "Off"])
+    func unplugDuringPowerQuery(_ status: String) async throws {
+        var tv = config()
+        tv.requireConnectedDisplay = true
+        let harness = try makeHarness(reachable: true, config: tv)
+        try await harness.controller.connect()
+        let client = harness.webOS
+        let initial = client.getPowerStatusCallCount
+        harness.controller.displayWakeRetries = 0
+        harness.controller.wakeDisplays = { client.getPowerStatusCallCount == initial ? [externalLG] : [] }
+        client.powerStatusResults = status == "error" ? [.failure(LGTVError.commandFailed("test"))]
+            : [.success(TVPowerStatus(state: status))]
+
+        await harness.controller.ensureTVAwake(reason: "screenUnlock")
+
+        #expect(client.getPowerStatusCallCount > initial)
+        #expect(count(client) { if case .screenOn = $0 { true } else { false } } == 0)
+        #expect(count(client, isSetInput) == 0)
+        #expect(harness.wol.wakeCalls.isEmpty)
+    }
+
+    @Test("Unplug after a rejected screen command prevents a privileged retry")
+    func unplugBeforePrivilegedRetry() async throws {
+        var tv = config()
+        tv.requireConnectedDisplay = true
+        let harness = try makeHarness(reachable: true, config: tv)
+        let client = harness.webOS
+        try await harness.controller.connect()
+        client.mockPowerStatus = TVPowerStatus(state: "Screen Off")
+        client.commandErrors[.screenOn] = LGTVError.commandFailed("401")
+        harness.controller.wakeDisplays = {
+            client.sendCommandCalls.contains { if case .screenOn = $0.command { true } else { false } } ? [] : [externalLG]
+        }
+        await harness.controller.ensureTVAwake(reason: "systemWake")
+        #expect(count(client) { if case .screenOn = $0 { true } else { false } } == 1)
+        #expect(!client.requestCalls.contains { $0.uri.hasSuffix("createAlert") })
+    }
+
+    @Test("A queued light command and its retry both require the display", arguments: [false, true])
+    func unplugBeforeLightCommand(retry: Bool) async throws {
+        var tv = config()
+        tv.requireConnectedDisplay = true
+        tv.wakeWithMac = false
+        let harness = try makeHarness(reachable: true, config: tv)
+        let strip = RecordingStrip(failures: retry ? 1 : 0)
+        let light = DeskLightController(defaults: nil, client: strip)
+        light.settings = .init(target: .init(host: "10.0.0.3", deviceID: nil), wake: true)
+        harness.controller.lighting = LightingStore(initial: [light])
+        harness.controller.wakeDisplays = { [externalLG] }
+        harness.power.simulateScreenWakeEvent()
+        #expect(light.busy)
+        if retry {
+            for _ in 0..<200 {
+                if await !strip.changes.isEmpty { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
+        harness.controller.wakeDisplays = { [] }
+        for _ in 0..<300 where light.busy { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!light.busy)
+        #expect(light.problem == nil)
+        #expect(await strip.changes.count == (retry ? 1 : 0))
+    }
+
+    @Test("Manual screen and light controls still work without the selected display")
+    func manualScreenWithoutDisplay() async throws {
+        var tv = config()
+        tv.requireConnectedDisplay = true
+        let harness = try makeHarness(reachable: true, config: tv)
+        let controller = harness.controller
+        controller.wakeDisplays = { [] }
+        let strip = RecordingStrip()
+        let light = DeskLightController(defaults: nil, client: strip)
+        light.settings = .init(target: .init(host: "10.0.0.3", deviceID: nil), wake: true)
+        controller.lighting = LightingStore(initial: [light])
+        try await controller.connect()
+        try await controller.setScreenFromMenu(on: true)
+        for _ in 0..<200 where light.busy { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(count(harness.webOS) { if case .screenOn = $0 { true } else { false } } == 1)
+        #expect(await strip.changes == [LightChange(power: true)])
+    }
+
+    @Test("Unplug alone leaves devices on, automatic wake stays blocked and Mac sleep still powers off")
+    func unplugThenSleep() async throws {
+        var tv = config()
+        tv.requireConnectedDisplay = true
+        let harness = try makeHarness(reachable: true, config: tv)
+        let controller = harness.controller
+        controller.displayWakeRetries = 0
+        controller.wakeDisplays = { [externalLG] }
+        let strip = RecordingStrip()
+        let light = DeskLightController(defaults: nil, client: strip)
+        light.settings = .init(target: .init(host: "10.0.0.3", deviceID: nil), wake: true, sleep: true)
+        controller.lighting = LightingStore(initial: [light])
+        try await controller.connect()
+        harness.webOS.simulateInputChange(.hdmi1)
+        try await controller.setScreenFromMenu(on: true)
+        for _ in 0..<200 where light.busy { try await Task.sleep(for: .milliseconds(10)) }
+        let before = harness.webOS.sendCommandCallCount
+        controller.wakeDisplays = { [] }
+        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        harness.webOS.mockPowerStatus = TVPowerStatus(state: "Screen Off")
+        harness.power.simulateScreenWakeEvent()
+        await controller.startWakeRecovery(reason: "screenWake").value
+        #expect(harness.webOS.sendCommandCallCount == before)
+        #expect(harness.wol.wakeCalls.isEmpty)
+        #expect(await strip.changes == [LightChange(power: true)])
+        #expect(light.state?.on == true)
+
+        harness.power.simulateSleepEvent()
+        for _ in 0..<200 where light.busy || count(harness.webOS, isPowerOff) == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(count(harness.webOS, isPowerOff) == 1)
+        #expect(await strip.changes == [LightChange(power: true), LightChange(power: false)])
     }
 
     @Test("reconnecting to a TV that was already on does not switch its input")

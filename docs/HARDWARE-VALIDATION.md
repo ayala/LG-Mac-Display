@@ -5,6 +5,16 @@ on a specific LG C2 from checks that still need hardware. Record your model, fir
 results when confirming a behavior. For troubleshooting, turn on “Record a diagnostic log”
 and “Include routine events” in Advanced. Review the exported log before sharing it.
 
+## Automatic power with a connected display
+
+- Enable the display requirement and both sleep options. Test the selected display directly
+  and through a dock. With the TV on the Mac’s input and the lights on, unplug the display.
+  Both should stay on. Put the Mac to sleep on the same network. Both should turn off.
+- Wake and unlock away from the display on the same Wi-Fi. The TV, screen and lights should
+  stay off. Repeat with the TV connected over webOS but its screen off. Check manual controls.
+- Unplug during light discovery, a retry or a TV power query. Check the diagnostic log for
+  skipped commands after macOS stops reporting the display.
+
 ## Keychain access after an update
 
 - On a Mac already paired with a TV, update from 1.0.1 to 1.0.2 using General. If macOS

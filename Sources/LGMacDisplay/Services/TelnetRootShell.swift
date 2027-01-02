@@ -22,6 +22,7 @@ public struct TelnetRootShell: RootShellRunning {
         return try await withDeadline(timeout, timeoutError: RootShellError.timedOut) {
             try await session.open()
             await session.waitForPrompt(upTo: .seconds(2))
+            try await AutomaticPowerOn.validate()
             session.send(RootShellFraming.wrap(command, nonce: nonce) + "\n")
 
             while true {

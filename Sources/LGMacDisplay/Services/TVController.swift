@@ -69,6 +69,16 @@ public final class TVController: TVControllerProtocol {
         return !display.isBuiltIn
     }
 
+    private func displayCheck(reason: String) -> AutomaticPowerOn.Check {
+        { [weak self] in
+            guard let self else { return false }
+            if self.wakeDisplayPresent { return true }
+            self.logDiagnostic(level: "info", category: "TVController", message: "Automatic power on skipped - display absent",
+                               metadata: ["reason": reason])
+            return false
+        }
+    }
+
     private func waitForWakeDisplay(reason: String) async -> Bool {
         for _ in 0..<displayWakeRetries {
             if wakeDisplayPresent { return !Task.isCancelled }
@@ -125,12 +135,18 @@ public final class TVController: TVControllerProtocol {
         for light in lighting.lights { light.setAwake(true) }
         lastStripWake = .now
         if wakeDisplayPresent {
-            followMonitor(on: true, reason: trigger.rawValue)
+            turnOnLightsAutomatically(trigger)
         } else {
             stripPresenceTask = Task { @MainActor [weak self] in
                 guard let self, await self.waitForWakeDisplay(reason: "strip-" + trigger.rawValue) else { return }
-                self.followMonitor(on: true, reason: trigger.rawValue)
+                self.turnOnLightsAutomatically(trigger)
             }
+        }
+    }
+
+    private func turnOnLightsAutomatically(_ trigger: PowerPolicy.Trigger) {
+        AutomaticPowerOn.$displayPresent.withValue(displayCheck(reason: trigger.rawValue)) {
+            followMonitor(on: true, reason: trigger.rawValue)
         }
     }
 
@@ -913,6 +929,13 @@ public final class TVController: TVControllerProtocol {
         logger.info("Ensuring TV is awake for reason: \(reason)")
         logDiagnostic(level: "info", category: "TVController", message: "TV awake recovery started", metadata: wakeMetadata(reason: reason, config: config))
 
+        let check = requiresWakePreference ? displayCheck(reason: reason) : nil
+        func recoverScreen() async -> ScreenRecoveryOutcome {
+            await AutomaticPowerOn.$displayPresent.withValue(check) {
+                await ensureConnectedScreenIsOn(reason: reason, config: config)
+            }
+        }
+
         // Connected before this trigger, as opposed to connected by the quiet check below.
         let wasConnectedAtStart = connectionState.isConnected
 
@@ -927,7 +950,7 @@ public final class TVController: TVControllerProtocol {
             }
 
             if connectionState.isConnected {
-                let outcome = await ensureConnectedScreenIsOn(reason: reason, config: config)
+                let outcome = await recoverScreen()
                 switch outcome {
                 case .screenOnSent, .fallbackScreenOn:
                     if outcome == .screenOnSent && reason == "manualWake" { followMonitor(on: true, reason: reason) }
@@ -954,15 +977,17 @@ public final class TVController: TVControllerProtocol {
             // A wake sent while the TV is still switching off can be lost, so a TV that is
             // still off afterwards gets one more.
             for round in 1...Self.wakeRounds {
-                guard !requiresWakePreference || wakeDisplayPresent else { return }
+                guard check?() != false else { return }
                 guard permit(.powerOn, reason: reason) else { return }
 
                 dropConnection()
                 logWakeDiagnostics(reason: reason, config: config)
-                try await sendWakePackets(config: config, reason: reason)
+                try await AutomaticPowerOn.$displayPresent.withValue(check) {
+                    try await sendWakePackets(config: config, reason: reason)
+                }
                 try await connectAfterWake(reason: reason, config: config)
 
-                let outcome = await ensureConnectedScreenIsOn(reason: reason, config: config)
+                let outcome = await recoverScreen()
                 switch outcome {
                 case .needsPowerOn, .standby, .turningOff:
                     guard round < Self.wakeRounds else { return }
@@ -1735,6 +1760,7 @@ public final class TVController: TVControllerProtocol {
             wakePort: 9,
             wakeTimeoutSeconds: 90
         )
+        config.requireConnectedDisplay = scenario == .automationPaused
         config.displayLock = DisplayLockProfile(
             isEnabled: true,
             mode: DisplayModeSpec(pixelWidth: 3840, pixelHeight: 2160, pointWidth: 3840, pointHeight: 2160, refreshRate: 120),
@@ -1996,6 +2022,8 @@ public final class TVController: TVControllerProtocol {
         do {
             logDiagnostic(level: "info", category: "TVController", message: "Wake-on-LAN attempt", metadata: wakeMetadata(reason: reason, config: config, additional: ["attempt": "1"]))
             try await wake()
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             logger.warning("Wake-on-LAN failed: \(error.localizedDescription)")
             logDiagnostic(level: "warning", category: "TVController", message: "Wake-on-LAN attempt failed", metadata: wakeMetadata(reason: reason, config: config, additional: ["attempt": "1", "error": error.localizedDescription]))
@@ -2125,6 +2153,7 @@ public final class TVController: TVControllerProtocol {
 
     private func turnScreenOnAfterPowerCheck(reason: String, config: TVConfiguration, powerStatus: TVPowerStatus?) async -> ScreenRecoveryOutcome {
         do {
+            try AutomaticPowerOn.validate()
             logger.info("Turning TV screen on")
             var metadata = wakeMetadata(reason: reason, config: config)
             if let powerStatus {
@@ -2134,6 +2163,8 @@ public final class TVController: TVControllerProtocol {
             try await screenOn()
             logDiagnostic(level: "info", category: "TVController", message: "TV screen-on command sent", metadata: metadata)
             return powerStatus?.normalizedState == .screenOff ? .screenOnSent : .fallbackScreenOn
+        } catch is CancellationError {
+            return .skipped
         } catch {
             logger.warning("Failed to turn TV screen on: \(error.localizedDescription)")
             logDiagnostic(level: "warning", category: "TVController", message: "Failed to turn TV screen on", metadata: wakeMetadata(reason: reason, config: config, additional: ["error": error.localizedDescription]))

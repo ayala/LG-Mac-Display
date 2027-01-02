@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (build 46)
+
+- In Automation, **Only turn on TV and lights with this display connected** now checks for the display again before automatic TV, screen and light commands, including retries. Connecting directly or through a dock works. Being on the same Wi-Fi alone is insufficient.
+- Unplugging the display leaves the TV and lights as they are. Mac sleep still follows your sleep settings and respects other TV inputs and apps. Manual controls still work.
+
+Requires Apple silicon and macOS 15 or later. This build is locally signed and is not Apple notarized.
+
 ## 1.0.2 (build 45)
 
 - After the TV accepts your saved pairing, the app creates a new **LG Mac Display – TV pairing** item. It checks the saved copy before removing the matching old item. A conflicting item is left alone.

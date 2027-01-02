@@ -162,6 +162,7 @@ actor GoveeClient: DeskLightClientProtocol {
         let current = try await read(host)
         guard let change, change.shouldSend(to: current) else { return current }
         for command in try GoveeLAN.commands(change) {
+            try await AutomaticPowerOn.validate()
             try send(command, to: host)
             try await Task.sleep(for: .milliseconds(100))
         }

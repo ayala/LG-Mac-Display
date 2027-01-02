@@ -55,12 +55,15 @@ final class TVPrivilegedCalls {
     func invokePrivileged(_ lunaURI: String, parameters: [String: Any]) async throws {
         if root.isUsable {
             do {
+                try AutomaticPowerOn.validate()
                 let reply = try await root.luna(lunaURI, parameters: parameters)
                 guard reply["returnValue"] as? Bool == true else {
                     throw LGTVError.commandFailed("The TV refused the request (\(lunaURI))")
                 }
                 log("info", "Privileged call made through the root shell", ["uri": lunaURI])
                 return
+            } catch is CancellationError {
+                throw CancellationError()
             } catch let error as LGTVError {
                 throw error
             } catch {
@@ -69,6 +72,7 @@ final class TVPrivilegedCalls {
             }
         }
 
+        try AutomaticPowerOn.validate()
         let action: [String: Any] = ["uri": lunaURI, "params": parameters]
         let alert = try await client.request(uri: "ssap://system.notifications/createAlert", payload: [
             "message": " ",
@@ -79,6 +83,7 @@ final class TVPrivilegedCalls {
         guard let alertId = alert.string("alertId") else {
             throw LGTVError.commandFailed("The TV did not accept the request (\(lunaURI))")
         }
+        try AutomaticPowerOn.validate()
         _ = try await client.request(uri: "ssap://system.notifications/closeAlert", payload: ["alertId": alertId])
         log("info", "Privileged call made through the notification service", ["uri": lunaURI])
     }

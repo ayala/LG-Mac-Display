@@ -70,7 +70,7 @@ Each light has its own wake color, brightness and sleep behavior. Live wallpaper
 
 ## When the Mac wakes up
 
-- **At the desk** — Select the LG in **Display**. In **Automation**, enable **Only wake when connected to this display** so the TV and lights wake only when the Mac detects that screen.
+- **At the desk** — Select the LG in **Display**. In **Automation**, enable **Only turn on TV and lights with this display connected** so the TV and lights wake only when the Mac detects that screen.
 - **During a movie** — Power and input automation check what the TV is showing and whether the app woke it. A streaming app or another input can prevent an automatic switch or shutdown.
 - **After reconnecting** — Display Lock can restore a chosen resolution, refresh rate and HDR setting on the Mac while the TV is on the Mac’s input.
 

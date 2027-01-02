@@ -79,6 +79,8 @@ public final class WOLService: WOLServiceProtocol, @unchecked Sendable {
 
             logger.info("Sending Wake-on-LAN to \(configuration.name, privacy: .public) targets: \(targetSummary, privacy: .public)")
             try await sendMagicPacket(magicPacket, to: targets)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw LGTVError.wolError(error)
         }
@@ -304,6 +306,7 @@ public final class WOLService: WOLServiceProtocol, @unchecked Sendable {
         // the caller waits before connecting does not grow with the number of targets.
         for attempt in 1...Self.sendAttemptCount {
             for target in targets {
+                try await AutomaticPowerOn.validate()
                 do {
                     try await packetSender(packet, target)
                     successfulSendCount += 1

@@ -97,6 +97,12 @@ wake:
 The input is only ever switched on the path where this app turned the TV on. A TV found on and
 showing a picture returns early, so whatever it is showing stays.
 
+With the display requirement enabled, automatic TV, screen and light turn-ons wait up to
+six seconds for the selected external display (or the sole external LG if none is selected).
+`AutomaticPowerOn` carries a live check through each command’s task, including retries and
+network setup. Keep that context when starting child work. Unplugging triggers no power
+action. Manual commands and sleep decisions are independent of the check.
+
 One recovery runs at a time. Mac sleep cancels it. A user's Disconnect is sticky: background
 reconnects stay off until the user connects or a trigger asks for the TV.
 

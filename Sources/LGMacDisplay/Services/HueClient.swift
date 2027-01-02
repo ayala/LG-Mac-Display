@@ -111,6 +111,7 @@ final class HueClient: Sendable {
         if light.dimming != nil { fields["dynamics"] = ["duration": milliseconds] }
         let body = try JSONSerialization.data(withJSONObject: fields)
         try Task.checkCancellation()
+        try await AutomaticPowerOn.validate()
         let data = try await transport.request(host: target.host, bridge: bridge, path: path + "/" + id,
                                                method: "PUT", key: token, body: body)
         guard let receipt = try? JSONDecoder().decode(Response<Receipt>.self, from: data), receipt.errors.isEmpty,

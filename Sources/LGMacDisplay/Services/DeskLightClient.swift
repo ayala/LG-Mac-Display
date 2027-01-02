@@ -32,6 +32,7 @@ final class DeskLightClient: DeskLightClientProtocol {
             guard let change, change.shouldSend(to: state) else { return state }
             let commands = try change.commands(milliseconds: milliseconds)
             for (method, params) in commands {
+                try await AutomaticPowerOn.validate()
                 guard try session.request(method, params) == ["ok"] else { throw LightError.rejected }
             }
             // get_prop may still report the previous color during a fade.
@@ -51,7 +52,8 @@ final class DeskLightClient: DeskLightClientProtocol {
     }
 
     private func offMain<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T {
-        let task = Task.detached(priority: .utility, operation: body)
+        // Inherit the automatic power check across the off-main handshake.
+        let task = Task(priority: .utility, operation: body)
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
     }
 

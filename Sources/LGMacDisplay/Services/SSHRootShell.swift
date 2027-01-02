@@ -96,6 +96,7 @@ public struct SSHRootShell: RootShellRunning {
 
                 let client = try await SSHClient.connect(to: settings)
                 do {
+                    try await AutomaticPowerOn.validate()
                     let buffer = try await client.executeCommand(wrapped, maxResponseSize: 1 << 20, mergeStreams: true)
                     try? await client.close()
                     return String(buffer: buffer)
@@ -109,6 +110,8 @@ public struct SSHRootShell: RootShellRunning {
                 throw RootShellError.malformedOutput(String(text.prefix(200)))
             }
             return RootShellOutput(output: result.output, exitStatus: result.status, hostKeyFingerprint: validator.observedFingerprint)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch let error as RootShellError {
             throw error
         } catch {
