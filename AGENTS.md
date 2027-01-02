@@ -102,7 +102,14 @@ item when it is confirmed, add one when you write code you could not exercise.
 
 ## Releasing and local installs
 
-See `docs/RELEASING.md`. Short version: bump `CFBundleVersion` and
+LG Mac Display already has a built-in Sparkle updater. Check
+`Sources/LGMacDisplay/Services/SoftwareUpdateController.swift` and the feed URL and public key
+in `Sources/LGMacDisplay/Info.plist`. Follow `docs/RELEASING.md` to run `scripts/fork-release.sh`
+on the signing Mac and publish the signed ZIP and appcast to the latest stable GitHub Release
+on `ayala/LGMacDisplay`. GitHub Actions only tests the source. Local builds made with
+`--disable-updater` omit Sparkle and cannot receive these updates.
+
+Bump `CFBundleVersion` and
 `CFBundleShortVersionString` in `Sources/LGMacDisplay/Info.plist`, complete the `CHANGELOG.md`
 section, validate with the branch workflow, then tag `v<display-version>`. Samantha's own install is
 `./scripts/build-dmg.sh --disable-updater` copied to `/Applications`.
